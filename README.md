@@ -1,4 +1,6 @@
-🤖 Local AI Document Automation Engine
+# 🤖 Local AI Document Automation Engine
+
+[![Release](https://img.shields.io/github/v/release/Luca-Automation/local-ai-document-automation?label=Latest%20Release)](https://github.com/Luca-Automation/local-ai-document-automation/releases/tag/v1.0.0)
 
 Un motore di automazione documentale progettato per le PMI che necessitano di elaborare dati sensibili mantenendo la conformità GDPR al 100%.
 Il sistema legge, classifica ed estrae dati da documenti non strutturati (PDF, scansioni) utilizzando Large Language Models (LLM) eseguiti interamente in locale (On-Premise). Nessun dato viene mai inviato a server cloud esterni.
