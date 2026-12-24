@@ -42,5 +42,58 @@ Alerting: Telegram Bot API
    
    python src/motore_automazione.py
 
+## 🧭 Primo avvio (Setup Wizard)
+
+Al primo lancio il programma ti guida in 4 passi:
+
+1. **Ambiente** — verifica/scarica le dipendenze OCR (Poppler) e controlla Tesseract.
+2. **Email** — configurazione IMAP con test di connessione immediato (usa una *App Password*, non la password normale).
+3. **Cartella** — selezione della destinazione di archiviazione.
+4. **Notifiche Telegram** (opzionale) — collegamento del bot per ricevere report in tempo reale.
+
+---
+
+## 📲 Configurazione Telegram (Step 4 del Wizard)
+
+Questa funzione è **opzionale**: se salti lo step, il sistema funziona comunque e archivia i documenti, semplicemente senza inviarti il report sul telefono.
+
+### A. Crea il tuo Bot (2 minuti)
+
+1. Apri Telegram e cerca **@BotFather** (è il bot ufficiale di Telegram).
+2. Invia il comando `/newbot`.
+3. Dai un **nome** visualizzato (es. `Luca Automation Bot`) e uno **username** che deve terminare con `bot` (es. `luca_doc_automation_bot`).
+4. BotFather ti risponderà con un **HTTP API Token**, una stringa lunga tipo:
+      👉 **Copia questo token.** È la chiave che autorizza il tuo programma a scrivere sul tuo bot.
+
+### B. Ottieni il tuo Chat ID
+
+1. Cerca su Telegram il **tuo nuovo bot** (quello che hai appena creato) e premi **Start**.
+   *(Senza questo passaggio, il bot non può scriverti: Telegram blocca i messaggi verso chat non inizializzate.)*
+2. Invia un qualsiasi messaggio al bot (es. `ciao`).
+3. Apri il browser e vai a questo URL, sostituendo `IL_TUO_TOKEN` con quello del punto A:
+4. Nel JSON che appare, cerca il campo `"chat"` e copia il numero dopo `"id":` (es. `123456789`).
+   👉 **Questo è il tuo Chat ID.**
+
+### C. Inserisci i dati nel Wizard
+
+Torna al programma. Nello **Step 4** del Setup Wizard, incolla:
+- **Bot Token** → il token del punto A
+- **Chat ID** → il numero del punto B
+
+Clicca **"TESTA NOTIFICA"**. Se tutto è corretto, riceverai sul telefono un messaggio di prova dal bot. ✅
+
+### D. Cosa ricevi dopo
+
+Ogni documento processato genera un messaggio Telegram con:
+- Tipo documento (Fattura, Bolletta, ecc.)
+- Mittente
+- Importo (se presente)
+- Data
+- Cartella di archiviazione
+
+### 🔒 Privacy
+
+Il token e il Chat ID sono salvati **solo nel tuo `config.json` locale**. Non vengono mai trasmessi a server esterni. Il traffico Telegram usa l'API pubblica di Telegram (HTTPS), quindi il contenuto del messaggio viaggia cifrato, ma **i PDF non vengono mai inviati**: solo i metadati estratti.
+
 Sicurezza e Privacy
 Questo progetto è stato architettato con il principio Zero-Cloud. Tutti i modelli AI girano sull'hardware locale del cliente. Ideale per studi legali, medici, commercialisti e aziende manifatturiere che gestiscono dati sensibili.
