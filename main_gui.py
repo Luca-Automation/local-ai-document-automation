@@ -164,13 +164,59 @@ class WizardFrame(tk.Frame):
             self.btn_test.config(state="normal")
 
     def show_step_3(self):
-        """STEP 3: Scelta Cartella e Salvataggio"""
+        """STEP 3: Scelta Cartella e prosegui verso Telegram"""
         self.clear_frame()
         tk.Label(self, text="Passo 3: Cartella di Destinazione", font=("Arial", 16), fg="white", bg="#1e1e1e").pack(pady=20)
         
         tk.Button(self, text="Seleziona Cartella", command=self.select_folder, bg="#2196F3", fg="white").pack(pady=10)
-        tk.Button(self, text="Completa Setup", command=self.finish_setup, bg="#4CAF50", fg="white").pack(pady=20)
+        self.folder_label = tk.Label(self, text="Nessuna cartella selezionata", fg="gray", bg="#1e1e1e")
+        self.folder_label.pack(pady=5)
+        
+        tk.Button(self, text="Avanti -> (Configura Telegram)", command=self.show_step_4, bg="#4CAF50", fg="white").pack(pady=20)
+        tk.Button(self, text="Salta e Completa Setup", command=self.finish_setup, bg="#666666", fg="white", font=("Arial", 9)).pack(pady=5)
 
+    def show_step_4(self):
+        """STEP 4: Configurazione Telegram"""
+        self.clear_frame()
+        tk.Label(self, text="Passo 4: Notifiche Telegram (Opzionale)", font=("Arial", 16, "bold"), fg="white", bg="#1e1e1e").pack(pady=20)
+        tk.Label(self, text="Segui le istruzioni nel README per ottenere Token e Chat ID", fg="gray", bg="#1e1e1e", font=("Arial", 10)).pack(pady=5)
+
+        form = tk.Frame(self, bg="#1e1e1e")
+        form.pack(pady=15)
+
+        tk.Label(form, text="Bot Token:", fg="white", bg="#1e1e1e").grid(row=0, column=0, sticky="w", pady=5)
+        self.entry_tg_token = tk.Entry(form, width=50, bg="#2b2b2b", fg="white", insertbackground="white")
+        self.entry_tg_token.grid(row=0, column=1, pady=5, padx=10)
+
+        tk.Label(form, text="Chat ID:", fg="white", bg="#1e1e1e").grid(row=1, column=0, sticky="w", pady=5)
+        self.entry_tg_chat = tk.Entry(form, width=50, bg="#2b2b2b", fg="white", insertbackground="white")
+        self.entry_tg_chat.grid(row=1, column=1, pady=5, padx=10)
+
+        self.tg_status = tk.Label(self, text="", fg="yellow", bg="#1e1e1e")
+        self.tg_status.pack(pady=10)
+
+        tk.Button(self, text="TESTA NOTIFICA", command=self.test_telegram, bg="#2196F3", fg="white").pack(pady=10)
+        tk.Button(self, text="Completa Setup", command=self.finish_setup, bg="#4CAF50", fg="white", font=("Arial", 12)).pack(pady=10)
+
+    def test_telegram(self):
+        token = self.entry_tg_token.get().strip()
+        chat_id = self.entry_tg_chat.get().strip()
+        if not token or not chat_id:
+            self.tg_status.config(text="⚠️ Inserisci entrambi i campi.", fg="orange")
+            return
+        try:
+            import urllib.request, json as _json
+            url = f"https://api.telegram.org/bot{token}/sendMessage"
+            payload = {"chat_id": chat_id, "text": "✅ Test di connessione riuscito. Il bot di automazione è configurato."}
+            data = _json.dumps(payload).encode('utf-8')
+            req = urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'})
+            urllib.request.urlopen(req, timeout=5)
+            self.tg_status.config(text="✅ Notifica inviata! Controlla Telegram.", fg="#00ff00")
+            self.config_data['telegram_token'] = token
+            self.config_data['telegram_chat_id'] = chat_id
+        except Exception as e:
+            self.tg_status.config(text=f"❌ Errore: {e}", fg="red")
+            
     def select_folder(self):
         folder = filedialog.askdirectory()
         if folder:
