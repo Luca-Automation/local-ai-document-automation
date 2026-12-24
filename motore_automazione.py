@@ -3,6 +3,7 @@ import pdfplumber
 import json
 import os
 import shutil
+import urllib.request
 from pdf2image import convert_from_path
 import pytesseract
 
@@ -38,7 +39,24 @@ REGOLE DI CLASSIFICAZIONE (parole chiave indicative):
 Se il documento non rientra in nessuna di queste categorie, usa una categoria descrittiva appropriata (es. 'Report', 'Comunicazione', 'Documento Tecnico').
 Restituisci SOLO il JSON. Niente markdown, niente spiegazioni.
 """
-
+def get_telegram_credentials():
+    """Legge le credenziali Telegram dal config.json generato dal Wizard."""
+    try:
+        # Assumiamo che config.json sia nella stessa cartella o nel percorso utente
+        # Adatta il percorso se il tuo Wizard lo salva altrove
+        config_path = os.path.join(os.getcwd(), 'config.json')
+        with open(config_path, 'r') as f:
+            config = json.load(f)
+        
+        token = config.get('telegram_token')
+        chat_id = config.get('telegram_chat_id')
+        
+        if not token or not chat_id:
+            return None, None
+        return token, chat_id
+    except Exception:
+        return None, None
+    
 def estrai_testo_da_pdf(percorso_file):
     """Estrae il testo da un PDF, usando OCR come fallback se è una scansione."""
     testo = ""
@@ -138,6 +156,54 @@ def processa_file(percorso_file, log_callback=print):
     destinazione_finale = os.path.join(cartella_destinazione, nome_file)
     shutil.move(percorso_file, destinazione_finale)
     log_callback(f"[✓] File spostato in: {cartella_destinazione}")
+
+def invia_report_telegram(dati, nome_file, cartella_finale, log_callback=print):
+    """Invia un messaggio formattato su Telegram."""
+    
+    # Recupera le credenziali dinamiche
+    token, chat_id = get_telegram_credentials()
+    
+    if not token or not chat_id:
+        log_callback("[AVVISO] Credenziali Telegram non configurate. Report non inviato.")
+        return
+
+    # Costruiamo il messaggio
+    tipo = dati.get("tipo_documento", "Sconosciuto")
+    mittente = dati.get("mittente", "Sconosciuto")
+    importo = dati.get("importo", 0.0)
+    data_doc = dati.get("data", "N/D")
+
+    messaggio = (
+        f"🤖 <b>Nuovo Documento Processato</b>\n\n"
+        f"📄 <b>Tipo:</b> {tipo}\n"
+        f"👤 <b>Mittente:</b> {mittente}\n"
+        f"💰 <b>Importo:</b> {importo}\n"
+        f"📅 <b>Data:</b> {data_doc}\n"
+        f"📁 <b>File:</b> {nome_file}\n"
+        f"📂 <b>Archiviato in:</b> {cartella_finale}"
+    )
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": messaggio,
+        "parse_mode": "HTML"
+    
+    # Dati del payload
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": messaggio,
+        "parse_mode": "HTML"
+    }
+    
+    try:
+        # Convertiamo in JSON e inviamo
+        data = json.dumps(payload).encode('utf-8')
+        req = urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'})
+        urllib.request.urlopen(req, timeout=5)
+        log_callback(f"[✓] Report inviato a Telegram.")
+    except Exception as e:
+        log_callback(f"[ERRORE] Impossibile inviare report Telegram: {e}")
 
 def main(log_callback=print):
     log_callback("--- AVVIO MOTORE DI AUTOMAZIONE ---")
